@@ -1,0 +1,29 @@
+name: Yamtrack (community)
+version: "0.1.0"
+slug: yamtrack
+description: "Unofficial Yamtrack app with bundled Redis and persistent SQLite storage"
+url: https://github.com/GEPEGE/home-assistant-apps/tree/main/yamtrack
+arch:
+  - aarch64
+  - amd64
+startup: application
+boot: manual
+stage: experimental
+init: true
+timeout: 120
+ports:
+  8000/tcp: 8100
+ports_description:
+  8000/tcp: "Yamtrack web interface (HTTP; use a trusted network or HTTPS reverse proxy)"
+webui: "http://[HOST]:[PORT:8000]/"
+options:
+  timezone: UTC
+  origins:
+    - "http://homeassistant.local:8100"
+  registration: true
+schema:
+  timezone: str
+  origins:
+    - str
+  registration: bool
+backup: cold
