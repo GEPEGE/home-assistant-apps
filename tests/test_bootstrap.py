@@ -1,6 +1,7 @@
 import importlib.util
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 spec = importlib.util.spec_from_file_location('bootstrap', Path(__file__).resolve().parents[1] / 'yamtrack/bootstrap.py')
@@ -61,6 +62,32 @@ class BootstrapTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 b.database_link(app, root / 'data')
             self.assertEqual((app / 'db/important').read_text(), 'keep')
+
+    def test_nested_restore_permissions_and_content(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            nested = root / 'appendonlydir'
+            nested.mkdir()
+            payload = nested / 'appendonly.aof'
+            payload.write_text('preserved redis data')
+            with patch.object(b.os, 'chown') as chown:
+                b.repair_storage_permissions(root)
+            self.assertEqual(chown.call_count, 3)
+            for call in chown.call_args_list:
+                self.assertEqual(call.args[1:], (1000, 1000))
+                self.assertFalse(call.kwargs['follow_symlinks'])
+            self.assertEqual(nested.stat().st_mode & 0o777, 0o750)
+            self.assertEqual(payload.stat().st_mode & 0o777, 0o640)
+            self.assertEqual(payload.read_text(), 'preserved redis data')
+
+    def test_storage_symlink_rejected_before_changes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / 'escape').symlink_to('/tmp')
+            with patch.object(b.os, 'chown') as chown:
+                with self.assertRaises(ValueError):
+                    b.repair_storage_permissions(root)
+                chown.assert_not_called()
 
 
 if __name__ == '__main__':

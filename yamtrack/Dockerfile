@@ -12,7 +12,8 @@ RUN apk add --no-cache redis \
     && mv /entrypoint.sh /upstream-entrypoint.sh \
     && grep -qx 'chown -R abc:abc db' /upstream-entrypoint.sh \
     && sed -i 's|^chown -R abc:abc db$|chown -R abc:abc /data/db|' /upstream-entrypoint.sh
-COPY bootstrap.py /ha/bootstrap.py
+COPY bootstrap.py patch_support_links.py /ha/
+RUN python /ha/patch_support_links.py
 COPY redis-supervisor.conf /ha/redis-supervisor.conf
 COPY LICENSE NOTICE.md /ha/
 RUN cat /ha/redis-supervisor.conf >> /etc/supervisord.conf

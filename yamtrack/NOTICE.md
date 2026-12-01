@@ -27,7 +27,7 @@ loopback-only Redis, documentation and tests. The upstream entrypoint is renamed
 and its database ownership operation is changed from `chown -R abc:abc db` to
 `chown -R abc:abc /data/db`, so migrated SQLite files are writable through the persistent
 symlink. The original migration and service startup sequence is preserved.
-No Django views, templates, providers or models are patched in this public edition.
+No Django views, providers or models are patched. Error-page support text is adjusted as documented below.
 
 Packaging source is available under GNU AGPL v3 in:
 https://github.com/GEPEGE/home-assistant-apps
@@ -35,3 +35,7 @@ https://github.com/GEPEGE/home-assistant-apps
 Build with `docker build -t yamtrack-ha ./yamtrack` from this repository.
 See `.github/workflows/validate.yaml` and `scripts/smoke.py` for executable
 build/start/restart validation. No proprietary build tooling is required.
+
+### Packaging changes in 0.1.1
+
+Persistent SQLite and Redis trees have their ownership and modes repaired recursively on startup. Links and special files are rejected. The build-time patch_support_links.py modifies only the support paragraph in upstream templates/404.html and templates/500.html to direct initial reports to GEPEGE/home-assistant-apps and retain an upstream reference. No tracking logic is changed.

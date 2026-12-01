@@ -1,5 +1,5 @@
 name: Yamtrack (community)
-version: "0.1.0"
+version: "0.1.1"
 slug: yamtrack
 description: "Unofficial Yamtrack app with bundled Redis and persistent SQLite storage"
 url: https://github.com/GEPEGE/home-assistant-apps/tree/main/yamtrack

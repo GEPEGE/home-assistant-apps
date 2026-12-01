@@ -45,10 +45,28 @@ with tempfile.TemporaryDirectory() as directory:
         wait_ready(name)
         assert docker('exec', name, 'cat', '/data/django-secret') == secret
         docker('exec', name, '/yamtrack/.venv/bin/python', 'manage.py', 'shell', '-c', "from django.contrib.auth import get_user_model; assert get_user_model().objects.filter(username='persistence_probe').exists()")
-        print('Startup, Redis, migrations and database/secret restart persistence passed')
+        # Cold snapshot, later mutation, then restoration with root-owned data.
+        docker('stop', name)
+        docker('volume', 'create', name + '-backup')
+        def helper(command):
+            return docker('run', '--rm', '--entrypoint', 'sh', '-v', f'{name}:/data',
+                          '-v', f'{name}-backup:/backup', sys.argv[1], '-c', command)
+        helper('tar -C /data -cf /backup/data.tar .')
+        docker('start', name)
+        wait_ready(name)
+        docker('exec', name, '/yamtrack/.venv/bin/python', 'manage.py', 'shell', '-c', "from django.contrib.auth import get_user_model; get_user_model().objects.create_user(username='after_backup',password='smoke-only-password')")
+        docker('stop', name)
+        helper('find /data -mindepth 1 -delete && tar -C /data -xf /backup/data.tar && chown -R 0:0 /data/db /data/redis && chmod -R u+rwX,go-rwx /data/db /data/redis')
+        docker('start', name)
+        wait_ready(name)
+        assert docker('exec', name, 'cat', '/data/django-secret') == secret
+        docker('exec', name, '/yamtrack/.venv/bin/python', 'manage.py', 'shell', '-c', "from django.contrib.auth import get_user_model; U=get_user_model(); assert U.objects.filter(username='persistence_probe').exists(); assert not U.objects.filter(username='after_backup').exists()")
+        docker('exec', name, 'redis-cli', 'ping')
+        print('Startup, restart, cold restore, ownership repair and database rollback passed')
     except Exception:
         subprocess.run(['docker', 'logs', name], check=False)
         raise
     finally:
         subprocess.run(['docker', 'rm', '-f', name], check=False)
         subprocess.run(['docker', 'volume', 'rm', name], check=False)
+        subprocess.run(['docker', 'volume', 'rm', name + '-backup'], check=False)

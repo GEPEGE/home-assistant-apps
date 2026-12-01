@@ -70,3 +70,11 @@ Read the changelog and back up before updating. See the repository's maintenance
 During startup, migrations run before services are available. For failures, inspect
 the app Log and the Supervisor build log. Redact personal data before opening an issue.
 Do not disable protection mode or grant host privileges to troubleshoot this app.
+
+## Restore verification
+
+Version 0.1.1 repairs nested database and Redis ownership before startup, including
+files restored with root ownership. It preserves file contents and the signing
+secret. After updating from 0.1.0, verify that Redis starts and /health/ succeeds.
+Then repeat a cold backup/restore test with a tracking change made after the backup.
+A healthy Redis service alone does not prove that the correct database was restored.

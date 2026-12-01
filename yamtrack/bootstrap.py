@@ -1,7 +1,8 @@
-"""HA options and persistent storage adapter. No upstream application edits."""
+"""HA options and persistent storage adapter."""
 import json
 import os
 import secrets
+import stat
 from pathlib import Path
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
@@ -76,6 +77,23 @@ def database_link(app, data):
     return target
 
 
+def repair_storage_permissions(root):
+    """Repair restored service data without following links outside this tree."""
+    paths = [root]
+    for directory, directories, files in os.walk(root, followlinks=False):
+        paths.extend(Path(directory) / name for name in directories + files)
+    # Validate the full tree before modifying anything. Service data needs only
+    # regular files and directories, never links, sockets or device nodes.
+    for path in paths:
+        mode = path.lstat().st_mode
+        if not (stat.S_ISDIR(mode) or stat.S_ISREG(mode)):
+            raise ValueError(f"Unexpected special file in persistent storage: {path}")
+    for path in paths:
+        directory = path.is_dir()
+        os.chown(path, 1000, 1000, follow_symlinks=False)
+        path.chmod(0o750 if directory else 0o640)
+
+
 def main():
     data = Path("/data")
     data.mkdir(parents=True, exist_ok=True)
@@ -86,14 +104,12 @@ def main():
     redis = data / "redis"
     redis.mkdir(exist_ok=True)
     # Upstream maps abc to 1000:1000 before launching supervisord.
-    os.chown(db, 1000, 1000)
-    os.chown(redis, 1000, 1000)
-    db.chmod(0o750)
-    redis.chmod(0o750)
+    repair_storage_permissions(db)
+    repair_storage_permissions(redis)
     # Traverse /data while keeping the secret file readable only by root.
     data.chmod(0o755)
     os.environ.update(env)
-    print("Starting Yamtrack HA community app 0.1.0; data in /data; Redis on loopback", flush=True)
+    print("Starting Yamtrack HA community app 0.1.1; data in /data; Redis on loopback", flush=True)
     os.execv("/upstream-entrypoint.sh", ["/upstream-entrypoint.sh"])
 
 
