@@ -7,7 +7,7 @@ These apps are installed through the Home Assistant app/add-on store, **not HACS
 
 | App | Upstream software | Status |
 | --- | --- | --- |
-| [Yamtrack (community)](yamtrack/) | [FuzzyGrim/Yamtrack](https://github.com/FuzzyGrim/Yamtrack), pinned to 0.26.3 | Experimental initial packaging |
+| [Yamtrack (community)](yamtrack/) | [FuzzyGrim/Yamtrack](https://github.com/FuzzyGrim/Yamtrack), pinned to 0.26.3 | Experimental; install and restore tested |
 
 This repository is not affiliated with or endorsed by FuzzyGrim or the Home Assistant project.
 Yamtrack itself is developed by FuzzyGrim and contributors. GEPEGE maintains this packaging.
@@ -50,7 +50,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) and [MAINTENANCE.md](MAINTENANCE.md).
 A successful CI smoke test is not a substitute for testing install and restore
 through the Home Assistant Supervisor on real hardware.
 
-## Credits, source and license
+See [VALIDATION.md](VALIDATION.md) for automated checks and the completed Home Assistant OS backup/restore test of 0.1.1.\n\n## Credits, source and license
 
 - Yamtrack: [FuzzyGrim and contributors](https://github.com/FuzzyGrim/Yamtrack).
 - Support upstream: [FuzzyGrim on Ko-fi](https://ko-fi.com/fuzzygrim).
